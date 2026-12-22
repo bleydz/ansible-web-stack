@@ -15,13 +15,16 @@
       retries: 10
       delay: 2
 
-    # The load balancer takes turns, so two passes over the list is enough to meet every host.
+    # The load balancer takes turns, but other clients take turns too, so two requests may well
+    # land on the same host. Ten per host makes missing one very unlikely.
     - name: Ask often enough to reach every web host
       ansible.builtin.uri:
         url: "{{ service_url }}/healthz"
         return_content: true
       register: verify_requests
-      loop: "{{ range(groups['web'] | length * 2) | list }}"
+      loop_control:
+        label: "{{ verify_requests.x_served_by | default('') }}"
+      loop: "{{ range(groups['web'] | length * 10) | list }}"
 
     - name: Every web host must serve the release
       ansible.builtin.assert:
