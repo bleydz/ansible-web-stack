@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Always the Docker lab, even if the shell is set up for cloud hosts.
+unset INVENTORY KEY RELEASE MAKEFLAGS
+
 URL=http://127.0.0.1:8090/healthz
 OUT=build/e2e
 KEY=.keys/id_ed25519
