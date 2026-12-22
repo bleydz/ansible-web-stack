@@ -1,0 +1,67 @@
+---
+- name: Configure the site
+  ansible.builtin.template:
+    src: app.conf.j2
+    dest: /etc/nginx/conf.d/app.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Apply config changes before releasing
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the releases directory
+  ansible.builtin.file:
+    path: "{{ web_root }}/releases"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the release beside the older ones
+  ansible.builtin.copy:
+    src: "{{ releases_dir }}/{{ release }}/"
+    dest: "{{ web_root }}/releases/{{ release }}/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
+- name: Note which release is live now
+  ansible.builtin.stat:
+    path: "{{ web_root }}/current"
+  register: web_previous
+
+- name: Switch to the release, and switch back if it is not healthy
+  block:
+    - name: Point current at the release
+      ansible.builtin.file:
+        path: "{{ web_root }}/current"
+        src: "releases/{{ release }}"
+        state: link
+        force: "{{ ansible_check_mode }}" # in a dry run the release has not been copied yet
+
+    - name: Check that the host reports the release
+      ansible.builtin.uri:
+        url: http://127.0.0.1/healthz
+        return_content: true
+      register: web_health
+      until: web_health.content | default('') | trim == release
+      retries: 3
+      delay: 1
+      when: not ansible_check_mode
+
+  rescue:
+    - name: Point current back at the previous release
+      ansible.builtin.file:
+        path: "{{ web_root }}/current"
+        src: "{{ web_previous.stat.lnk_target }}"
+        state: link
+      when: web_previous.stat.exists
+
+    - name: Stop the rollout
+      ansible.builtin.fail:
+        msg: >-
+          Release {{ release }} is not healthy on {{ inventory_hostname }}.
+          {{ 'Back on ' ~ web_previous.stat.lnk_target if web_previous.stat.exists else 'There was no earlier release' }}.

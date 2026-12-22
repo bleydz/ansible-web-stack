@@ -1,0 +1,9 @@
+---
+- name: Configure the load balancer
+  ansible.builtin.template:
+    src: lb.conf.j2
+    dest: /etc/nginx/conf.d/lb.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx

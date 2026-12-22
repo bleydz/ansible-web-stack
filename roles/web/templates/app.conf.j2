@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+server {
+    listen 80;
+    root {{ web_root }}/current;
+
+    # Lets the caller see which host answered.
+    add_header X-Served-By {{ inventory_hostname }} always;
+
+    location = /healthz {
+        default_type text/plain;
+    }
+}
