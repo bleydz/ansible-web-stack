@@ -1,23 +1,27 @@
 # ansible-web-stack
 
-Ansible that takes bare Ubuntu hosts to a load-balanced web service, then rolls out new releases one host at a time and stops at the first host that is not healthy. It runs against three local Docker containers by default, and against AWS, GCP or Azure hosts by changing the inventory.
+[![CI](https://github.com/bleydz/ansible-web-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/bleydz/ansible-web-stack/actions/workflows/ci.yml)
+
+Ansible that takes bare Ubuntu hosts to a load-balanced web service, then rolls out new releases one host at a time. If a release is not healthy on a host, that host goes back to the old one and the rollout stops, so the remaining hosts keep serving. It runs against three local Docker containers by default, and against AWS, GCP or Azure hosts by changing the inventory.
 
 > **What has been tested:** the Docker route is run end to end by `make test`. The cloud inventory files are checked against the options their plugins accept. They have not been run against a live account.
+
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Terraform hosts](#hosts-from-terraform-on-any-cloud) · [AWS](#aws) · [GCP](#gcp) · [Azure](#azure) · [Back to Docker](#going-back-to-docker) · [Testing](#testing) · [Limits](#limits-and-what-is-left-out)
 
 ## What it does
 
 ```
                        ┌──────────┐
- client ──────────────▶│   lb1    │  nginx, tries the next web host if one fails
+ client ──────────────►│   lb1    │  nginx, tries the next web host if one fails
                        └────┬─────┘
                     ┌───────┴───────┐
                ┌────▼────┐     ┌────▼────┐
                │  web1   │     │  web2   │  nginx, /srv/app/current -> releases/1.1.0
                └─────────┘     └─────────┘
 
- make deploy:  prepare all hosts ─▶ web1 ─▶ healthy? ─▶ web2 ─▶ healthy? ─▶ lb1 ─▶ verify
+ make deploy:  prepare all hosts ─► web1 ─► healthy? ─► web2 ─► healthy? ─► lb1 ─► verify
                                              │ no
-                                             └─▶ put the old release back and stop
+                                             └─► put the old release back and stop
 ```
 
 It pairs with two other repos, and needs neither:
@@ -143,9 +147,9 @@ In both routes, `make ping` first shows whether Ansible can log in. Cloud hosts 
 
 If you installed Ansible with `make setup`, run `. .venv/bin/activate` before any of the commands below.
 
-### AWS
+### Hosts from Terraform, on any cloud
 
-**A. From Terraform.** With both repos cloned side by side. The Terraform README covers logging in and `terraform.tfvars`.
+This is route A. With both repos cloned side by side, shown here for AWS. For the others, use `TARGET=gcp` or `TARGET=azure`; nothing else changes. The [Terraform README](https://github.com/bleydz/terraform-multicloud-hosts#switching-to-a-cloud) covers logging in and `terraform.tfvars` for each one.
 
 ```bash
 cd ../terraform-multicloud-hosts
@@ -162,7 +166,11 @@ cd ../terraform-multicloud-hosts
 make down TARGET=aws
 ```
 
-**B. Dynamic inventory**, [`inventories/cloud/demo.aws_ec2.yml`](inventories/cloud/demo.aws_ec2.yml). The login needs `ec2:DescribeInstances` and `ec2:DescribeAvailabilityZones`.
+The next three sections are route B, one for each cloud.
+
+### AWS
+
+Dynamic inventory: [`inventories/cloud/demo.aws_ec2.yml`](inventories/cloud/demo.aws_ec2.yml). The login needs `ec2:DescribeInstances` and `ec2:DescribeAvailabilityZones`.
 
 ```bash
 # 1. Install the plugin and boto3
@@ -188,24 +196,7 @@ make deploy
 
 ### GCP
 
-**A. From Terraform.** With both repos cloned side by side. The Terraform README covers logging in and `terraform.tfvars`.
-
-```bash
-cd ../terraform-multicloud-hosts
-make up TARGET=gcp
-
-cd ../ansible-web-stack
-export INVENTORY=../terraform-multicloud-hosts/build/inventory.yml
-export KEY=../terraform-multicloud-hosts/.keys/id_ed25519
-make ping
-make deploy
-
-# When you finish
-cd ../terraform-multicloud-hosts
-make down TARGET=gcp
-```
-
-**B. Dynamic inventory**, [`inventories/cloud/demo.gcp_compute.yml`](inventories/cloud/demo.gcp_compute.yml). The login needs `roles/compute.viewer` on the project.
+Dynamic inventory: [`inventories/cloud/demo.gcp_compute.yml`](inventories/cloud/demo.gcp_compute.yml). The login needs `roles/compute.viewer` on the project.
 
 ```bash
 # 1. Install the plugin and google-auth
@@ -229,25 +220,7 @@ make deploy
 
 ### Azure
 
-**A. From Terraform.** With both repos cloned side by side. The Terraform README covers logging in and `terraform.tfvars`.
-
-```bash
-cd ../terraform-multicloud-hosts
-export ARM_SUBSCRIPTION_ID=$(az account show --query id --output tsv)
-make up TARGET=azure
-
-cd ../ansible-web-stack
-export INVENTORY=../terraform-multicloud-hosts/build/inventory.yml
-export KEY=../terraform-multicloud-hosts/.keys/id_ed25519
-make ping
-make deploy
-
-# When you finish
-cd ../terraform-multicloud-hosts
-make down TARGET=azure
-```
-
-**B. Dynamic inventory**, [`inventories/cloud/demo.azure_rm.yml`](inventories/cloud/demo.azure_rm.yml). The login needs the Reader role on the resource group. The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) must be installed.
+Dynamic inventory: [`inventories/cloud/demo.azure_rm.yml`](inventories/cloud/demo.azure_rm.yml). The login needs the Reader role on the resource group. The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) must be installed.
 
 ```bash
 # 1. Install the plugin, then the long list of Azure packages it needs
@@ -306,10 +279,12 @@ ok      site   lb1   http://127.0.0.1:8080/healthz  14 ms  status 200
 
 Only the last lines of the first two commands are shown.
 
+A separate lab, [ztp-lab](https://github.com/bleydz/ztp-lab), covers zero-touch provisioning of network devices.
+
 ## Testing
 
 ```bash
-make test       # the whole story on the Docker lab
+make test       # the end-to-end test on the Docker lab
 make lint       # yamllint, ansible-lint (production profile), syntax check, shellcheck
 pytest          # cloud inventory files; needs the collections from requirements-cloud.yml
 ```
