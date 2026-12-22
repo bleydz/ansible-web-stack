@@ -162,7 +162,7 @@ cd ../terraform-multicloud-hosts
 make down TARGET=aws
 ```
 
-**B. Dynamic inventory**, [`inventories/cloud/demo.aws_ec2.yml`](inventories/cloud/demo.aws_ec2.yml). The login needs `ec2:DescribeInstances`.
+**B. Dynamic inventory**, [`inventories/cloud/demo.aws_ec2.yml`](inventories/cloud/demo.aws_ec2.yml). The login needs `ec2:DescribeInstances` and `ec2:DescribeAvailabilityZones`.
 
 ```bash
 # 1. Install the plugin and boto3
