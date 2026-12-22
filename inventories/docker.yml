@@ -1,0 +1,21 @@
+---
+# The Docker lab (lab/compose.yml). private_address is the container name, which Docker resolves.
+all:
+  children:
+    web:
+      hosts:
+        web1:
+          ansible_port: 2231
+          private_address: web1
+        web2:
+          ansible_port: 2232
+          private_address: web2
+    lb:
+      hosts:
+        lb1:
+          ansible_port: 2233
+          private_address: lb1
+          service_url: http://127.0.0.1:8090
+  vars:
+    ansible_host: 127.0.0.1
+    ansible_user: ops

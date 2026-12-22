@@ -1,0 +1,34 @@
+---
+# Three hosts that stand in for VMs. Everything on them is installed by Ansible.
+name: web-stack-lab
+
+x-host: &host
+  image: web-stack-host:local
+  build:
+    context: .
+    dockerfile: host.Dockerfile
+  # systemd needs these to run as PID 1. Fine for a lab, not a production pattern.
+  privileged: true
+  cgroup: private
+  tmpfs: [/run]
+  configs:
+    - source: authorized_keys
+      target: /home/ops/.ssh/authorized_keys
+
+services:
+  web1:
+    <<: *host
+    hostname: web1
+    ports: ["127.0.0.1:2231:22"]
+  web2:
+    <<: *host
+    hostname: web2
+    ports: ["127.0.0.1:2232:22"]
+  lb1:
+    <<: *host
+    hostname: lb1
+    ports: ["127.0.0.1:2233:22", "127.0.0.1:8090:80"]
+
+configs:
+  authorized_keys:
+    environment: SSH_PUBLIC_KEY # set by the Makefile
