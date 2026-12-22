@@ -1,0 +1,26 @@
+---
+# EC2 instances tagged project=demo. A role tag of web or lb puts each in that group.
+# The file name must end in aws_ec2.yml.
+plugin: amazon.aws.aws_ec2
+
+# Change these to match your hosts.
+regions:
+  - eu-west-2
+filters:
+  tag:project: demo
+  instance-state-name: running
+
+hostnames:
+  - tag:Name
+keyed_groups:
+  - key: ec2_tags.role
+    prefix: ""
+    separator: ""
+
+# Values are Jinja expressions, so plain text needs its own quotes.
+compose:
+  ansible_host: public_ip_address
+  ansible_port: "22"
+  ansible_user: "'ubuntu'"
+  private_address: private_ip_address
+  service_url: "'http://' ~ public_ip_address" # only the lb host's is used

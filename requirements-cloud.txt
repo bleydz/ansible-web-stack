@@ -1,0 +1,4 @@
+# Python packages for the AWS and GCP inventories. Azure has its own list: see the README.
+boto3>=1.38.23
+google-auth
+requests

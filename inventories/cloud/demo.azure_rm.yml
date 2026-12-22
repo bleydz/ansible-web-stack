@@ -1,0 +1,29 @@
+---
+# Azure VMs in the resource group demo. A role tag of web or lb puts each in that group.
+# The file name must end in azure_rm.yml.
+plugin: azure.azcollection.azure_rm
+
+# Change these to match your hosts.
+include_vm_resource_groups:
+  - demo
+exclude_host_filters:
+  - tags.project | default('') != 'demo'
+  - powerstate != 'running'
+
+# Use the login from: az login
+auth_source: cli
+
+hostnames:
+  - name
+keyed_groups:
+  - key: tags.role
+    prefix: ""
+    separator: ""
+
+# Values are Jinja expressions, so plain text needs its own quotes.
+hostvar_expressions:
+  ansible_host: public_ipv4_address[0]
+  ansible_port: "22"
+  ansible_user: "'ops'"
+  private_address: private_ipv4_addresses[0]
+  service_url: "'http://' ~ public_ipv4_address[0]" # only the lb host's is used

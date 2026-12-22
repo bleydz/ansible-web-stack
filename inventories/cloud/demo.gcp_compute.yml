@@ -1,0 +1,31 @@
+---
+# Compute Engine instances labelled project=demo. A role label of web or lb puts each in that group.
+# The file name must end in gcp_compute.yml.
+plugin: google.cloud.gcp_compute
+
+# Change these to match your hosts.
+projects:
+  - my-project-id
+zones:
+  - europe-west2-a
+filters:
+  - labels.project = demo
+  - status = RUNNING
+
+# Use the login from: gcloud auth application-default login
+auth_kind: application
+
+hostnames:
+  - name
+keyed_groups:
+  - key: labels.role
+    prefix: ""
+    separator: ""
+
+# Values are Jinja expressions, so plain text needs its own quotes.
+compose:
+  ansible_host: networkInterfaces[0].accessConfigs[0].natIP
+  ansible_port: "22"
+  ansible_user: "'ops'"
+  private_address: networkInterfaces[0].networkIP
+  service_url: "'http://' ~ networkInterfaces[0].accessConfigs[0].natIP" # only the lb host's is used

@@ -1,0 +1,9 @@
+---
+# Only for the dynamic inventories in inventories/cloud. The Docker route needs none of these.
+collections:
+  - name: amazon.aws
+    version: ">=12.2.0,<13.0.0"
+  - name: google.cloud
+    version: ">=1.16.0,<2.0.0"
+  - name: azure.azcollection
+    version: ">=4.3.0,<5.0.0"
