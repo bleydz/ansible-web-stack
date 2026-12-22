@@ -1,0 +1,13 @@
+---
+# Both listen to one notification and run in this order: a config that does not parse stops the
+# play here, and the running nginx keeps its old one.
+- name: Test the nginx config
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  listen: Reload nginx
+
+- name: Reload nginx with the new config
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  listen: Reload nginx

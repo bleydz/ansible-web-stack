@@ -1,0 +1,4 @@
+---
+# The release to run: a directory name under releases_dir. Override with make deploy RELEASE=1.0.0
+release: 1.1.0
+releases_dir: "{{ playbook_dir }}/releases"
