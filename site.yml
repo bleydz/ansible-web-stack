@@ -1,0 +1,35 @@
+---
+- name: Prepare every host
+  hosts: web:lb
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Wait until the host accepts SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+  roles:
+    - baseline
+
+# One host at a time. If a host fails, the rest are never touched and keep serving.
+- name: Release to the web hosts
+  hosts: web
+  become: true
+  gather_facts: false
+  serial: 1
+  max_fail_percentage: 0
+  roles:
+    - nginx
+    - web
+
+- name: Configure the load balancer
+  hosts: lb
+  become: true
+  gather_facts: false
+  roles:
+    - nginx
+    - lb
+
+- name: Check the service from outside
+  ansible.builtin.import_playbook: verify.yml
+  when: not ansible_check_mode

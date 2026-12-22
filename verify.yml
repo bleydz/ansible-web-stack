@@ -1,0 +1,35 @@
+---
+- name: Check the service through the load balancer
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    service_url: "{{ hostvars[groups['lb'] | first].service_url }}"
+  tasks:
+    - name: Wait until the service answers with the release
+      ansible.builtin.uri:
+        url: "{{ service_url }}/healthz"
+        return_content: true
+      register: verify_health
+      until: verify_health.content | default('') | trim == release
+      retries: 10
+      delay: 2
+
+    # The load balancer takes turns, so two passes over the list is enough to meet every host.
+    - name: Ask often enough to reach every web host
+      ansible.builtin.uri:
+        url: "{{ service_url }}/healthz"
+        return_content: true
+      register: verify_requests
+      loop: "{{ range(groups['web'] | length * 2) | list }}"
+
+    - name: Every web host must serve the release
+      ansible.builtin.assert:
+        that:
+          - verify_hosts == groups['web'] | sort
+          - verify_releases == [release]
+        fail_msg: "Expected {{ release }} from {{ groups['web'] | sort }}, got {{ verify_releases }} from {{ verify_hosts }}"
+        success_msg: "{{ service_url }} serves {{ release }} from {{ verify_hosts | join(', ') }}"
+      vars:
+        verify_hosts: "{{ verify_requests.results | map(attribute='x_served_by') | unique | sort }}"
+        verify_releases: "{{ verify_requests.results | map(attribute='content') | map('trim') | unique }}"
