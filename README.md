@@ -318,7 +318,7 @@ pytest          # cloud inventory files; needs the collections from requirements
 
 1. 1.0.0 deploys to bare hosts.
 2. Deploying it again changes nothing on any host.
-3. Upgrading to 1.1.0 loses no requests while a client asks constantly. In the run used for this README: `requests during the rollout: 1042, failed: 0`.
+3. Upgrading to 1.1.0 loses no requests while a client asks constantly. In the run used for this README: `requests during the rollout: 1351, failed: 0`.
 4. A broken release is refused, `web1` goes back to 1.1.0, and `web2` is never touched.
 5. Rolling back to 1.0.0 works.
 
